@@ -1,0 +1,42 @@
+<!doctype html><html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no"><title>DMS • Controller</title>
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;height:100dvh;overflow:hidden;background:radial-gradient(ellipse at 50% 130%,#591426,transparent 65%),#0c0914;color:#fff4d9;font:bold 14px Arial;--p:#ff5145;padding:env(safe-area-inset-top) max(3vw,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(3vw,env(safe-area-inset-left))}
+header,main,footer{display:flex;align-items:center;justify-content:space-between}
+header{height:16%;border-bottom:1px solid #ffffff24}strong{font:italic 1000 clamp(16px,4vmin,25px) Arial;color:var(--p)}b{color:#ffd47a}main{height:66%;justify-content:space-around}footer{height:18%;justify-content:center;gap:4vw}
+button{color:white;background:linear-gradient(#393844,#171421);border:1px solid #ffffff55;box-shadow:0 5px 0 #020106;border-radius:14px;font:900 clamp(11px,3.8vmin,21px) Arial;min-height:44px;padding:0 15px}
+.active,button:active{background:var(--p);transform:translateY(3px);box-shadow:0 0 24px var(--p)}
+#stick{width:min(37vw,60dvh);aspect-ratio:1;border:2px solid #ffffff34;border-radius:100%;position:relative;background:radial-gradient(#000,#282331);box-shadow:inset 0 0 15px #000}
+#knob{position:absolute;inset:30%;border-radius:100%;background:radial-gradient(at 33% 20%,#fff8,transparent 32%),var(--p);box-shadow:0 7px 0 #0009,0 0 28px #000}
+i{font-style:normal;position:absolute;inset:6%;text-align:center;transform:rotate(calc(var(--r)*90deg));color:#ffeacb;font-size:4vmin}
+section{width:min(43vw,72dvh);display:grid;grid-template-columns:1fr 1fr;gap:3vmin}section button{height:23dvh;border-bottom:4px solid var(--p);padding:0}
+#start{color:#130e19;background:#ffd36b;min-width:30vw}#special{color:#ffdc81;border-color:#ffc349}
+@media(orientation:portrait){main{flex-direction:column}#stick{width:63vw}section{width:82vw}section button{height:10dvh}header,footer{height:14%;gap:8px;flex-wrap:wrap}main{height:72%}footer button{padding:0 10px}}
+
+html,body{overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+body{position:fixed;inset:0;width:100%;height:100vh;height:100dvh}
+#stick>*{pointer-events:none}
+header{gap:6px}#status{font-size:clamp(10px,2.9vmin,14px)}
+#screen{padding:0;width:44px;min-width:44px;font-size:23px}
+#intro{position:fixed;inset:0;background:#07050ded;display:grid;place-items:center;z-index:5}
+#intro[hidden],#screen[hidden]{display:none}
+article{width:min(90vw,410px);text-align:center;border:1px solid #ffcf7466;background:linear-gradient(145deg,#32111b,#100c19);border-radius:22px;padding:clamp(12px,4vmin,28px);box-shadow:0 12px 70px #000}
+article strong{color:#ffd47a;letter-spacing:1px}
+article p{margin:3vmin auto 4vmin;line-height:1.4;color:#fff4d9}
+article button{width:100%;font-size:16px}
+#go{background:#ffcf74;color:#21111a}
+#skip{margin-top:8px;font-size:14px;background:none;border:none;box-shadow:none}
+@media(orientation:portrait){#stick{width:min(63vw,40dvh)}header{display:grid;grid-template-columns:1fr auto 44px}#status{grid-column:1/3;grid-row:2}#screen{grid-column:3;grid-row:1/3}header,footer{align-content:center}}
+@media(max-height:360px){header button,footer button{min-height:36px}header strong{font-size:14px}}
+</style>
+<header><strong id="player">DMS FIGHTERS</strong><b id="name"></b><span id="status">Verbinden…</span><button id="screen" aria-label="Volledig scherm">⛶</button></header>
+<main><div id="stick"><i style="--r:0">▲</i><i style="--r:1">▲</i><i style="--r:2">▲</i><i style="--r:3">▲</i><div id="knob"></div></div>
+<section><button data-key="4">PUNCH</button><button data-key="5">KICK</button><button data-key="2">JUMP</button><button data-key="6" id="special">SPECIAL</button></section></main>
+<footer><button id="mode">PAGINA</button><button id="start">KLAAR</button><button data-key="3">BLOCK</button></footer>
+<div id="intro" role="dialog" aria-modal="true" aria-labelledby="heading"><article>
+<strong id="heading">DMS FIGHTERS</strong>
+<p id="hint">Draai je telefoon horizontaal voor de beste grip.</p>
+<button id="go">⛶  Volledig scherm</button>
+<button id="skip">Spelen in browser</button>
+</article></div>
+<script src="peer.js"></script><script src="pad.js"></script></html>
