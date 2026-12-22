@@ -73,3 +73,35 @@ setInterval(()=>{
  if(hub.disconnected&&!hub.destroyed)hub.reconnect()
  for(let i of [0,1])if(peers[i]&&performance.now()-lastSeen[i]>5000)peers[i].close()
 },1500)
+
+// Remote gamepad events cannot unlock the display's audio context.
+document.body.append(enable)
+Object.assign(enable.style,{position:'fixed',zIndex:'99',fontSize:'clamp(13px,1.3vw,22px)',padding:'8px 14px',cursor:'pointer',height:'auto',width:'auto'})
+enable.textContent='▶ KLIK VOOR GELUID'
+enable.onclick=()=>{mute=false;unlockDisplaySound()}
+async function unlockDisplaySound(){
+ if(mute||audio?.state==='running'&&enable.hidden)return
+ try{
+  if(!audio)setupAudio(new AudioContext())
+  audio.onstatechange=()=>{enable.hidden=audio.state==='running'&&!mute}
+  await audio.resume()
+  if(audio.state!=='running'||mute)return
+  enable.hidden=true
+  mix()
+  if(state==='select'){
+   const tone=audio.createOscillator(),gain=audio.createGain(),now=audio.currentTime
+   tone.frequency.value=660
+   tone.frequency.setValueAtTime(990,now+.08)
+   gain.gain.value=.06
+   gain.gain.exponentialRampToValueAtTime(.001,now+.26)
+   tone.connect(gain).connect(audio.destination)
+   tone.start();tone.stop(now+.27)
+  }
+ }catch{enable.hidden=false}
+}
+window.addEventListener('click',e=>{if(e.isTrusted&&e.target!==enable)unlockDisplaySound()})
+window.addEventListener('keydown',e=>{
+ if(!e.isTrusted||e.repeat)return
+ if(e.key.toLowerCase()==='m')enable.hidden=!mute
+ if(!mute)unlockDisplaySound()
+})
