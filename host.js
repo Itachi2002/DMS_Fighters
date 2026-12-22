@@ -27,13 +27,13 @@ function input(i,m){
  }}
 }
 function drop(i){
- peers[i]?.close();peers[i]=null
+ const oldPeer=peers[i];peers[i]=null;oldPeer?.close()
  if(padConnected[i]&&!paused&&['fight','intro'].includes(state))tap('p')
  padConnected[i]=false;ready.fill(false);seq[i]=-1;masks[i]=0;keys[i].forEach(k=>press(k,false))
 }
 let previous=['','']
 function update(){
- dock.hidden=state!=='select'&&!paused
+ dock.hidden=state!=="select"&&!paused&&!(state==="end"&&!padConnected.every(Boolean))
  slots.forEach((s,i)=>{
  if(padConnected[i]&&performance.now()-lastSeen[i]>3500&&!paused&&['fight','intro'].includes(state)){keys[i].forEach(k=>press(k,false));masks[i]=0;tap('p')}
  s.hidden=padConnected[i]
@@ -45,25 +45,31 @@ function update(){
  requestAnimationFrame(update)
 }
 update()
-async function connect(){
- const secret=location.hash.slice(1)||sessionStorage.admin
- sessionStorage.admin=secret;history.replaceState(null,'',location.pathname)
- const res=await fetch('./new',{method:'POST',headers:{Authorization:secret}})
- if(!res.ok)throw Error('Open via het startbestand')
- const {id,tokens}=await res.json()
- await linkRoom(id,tokens[0],({type,index,data},send)=>{
- let i=index-1
- if(type==='offline'){for(let j of [0,1]){drop(j);slots[j].querySelector('small').textContent='Offline · vernieuw scherm'}return}
- if(type==='open')slots.forEach((s,j)=>{
- const url=new URL('pad.html',location.href);url.hash=id+'.'+tokens[j+1]
- drawCode(s.querySelector('canvas'),url.href)
- s.querySelector('small').textContent='Scan met je camera'
- })
- if(type==='join'){
- lastSeen[i]=performance.now();previous[i]='';padConnected[i]=true
- peers[i]=pair(true,m=>send(index,m),m=>input(i,m))}
- if(type==='leave')drop(i)
- if(type==='message')peers[i]?.signal(data)
- })
+const randomId=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('')
+const hub=new Peer('dms'+randomId()), tickets=[randomId(),randomId()]
+function displaySlot(i){
+ const slot=slots[i],url=new URL('pad.html',location.href)
+ url.hash=hub.id+'.'+tickets[i]
+ drawCode(slot.querySelector('canvas'),url.href)
+ slot.querySelector('small').textContent='Scan met je camera'
 }
-connect().catch(e=>slots.forEach(s=>s.querySelector('small').textContent=e.message))
+hub.on('open',()=>slots.forEach((_,i)=>displaySlot(i)))
+hub.on('connection',c=>{
+ const i=tickets.indexOf(c.metadata?.ticket)
+ c.on('open',()=>{
+ if(i<0||peers[i]||tickets[i]!==c.metadata.ticket){c.close();return}
+ peers[i]=c;lastSeen[i]=performance.now();previous[i]='';padConnected[i]=true
+ c.send({player:i+1})
+ })
+ c.on('data',m=>{if(peers[i]===c)input(i,m)})
+ function leave(){
+ if(peers[i]!==c)return
+ drop(i);tickets[i]=randomId();displaySlot(i)
+ }
+ c.on('close',leave);c.on('error',leave)
+})
+hub.on('error',e=>{if(!hub.open)slots.forEach(s=>s.querySelector('small').textContent='PeerJS offline · herlaad')})
+setInterval(()=>{
+ if(hub.disconnected&&!hub.destroyed)hub.reconnect()
+ for(let i of [0,1])if(peers[i]&&performance.now()-lastSeen[i]>5000)peers[i].close()
+},1500)

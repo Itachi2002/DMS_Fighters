@@ -41,15 +41,26 @@ oncontextmenu=e=>e.preventDefault()
 function clearPad(){for(let pointerId of [...buttons.keys(),stickId])release({pointerId});send(null,true)}
 onblur=clearPad
 document.onvisibilitychange=()=>{if(document.hidden)clearPad()}
-linkRoom(room,token,({type,index,data},relay)=>{
- if(type==='open'){
- el('player').textContent='DMS  /  P'+index
- if(index===2)document.body.style.setProperty('--p','#279dec')
- device=pair(false,m=>relay(0,m),info)
- }
- if(type==='message')device?.signal(data)
- if(type==='offline'){device?.close();el('status').textContent='Offline · scan opnieuw'}
-}).catch(e=>el('status').textContent=e.message)
+const phone=new Peer()
+function offline(){
+ device=null
+ el('status').textContent='Scan opnieuw · controleer wifi'
+}
+phone.on('open',()=>{
+ if(!room||!token)return offline()
+ const c=phone.connect(room,{metadata:{ticket:token},reliable:true})
+ const timeout=setTimeout(()=>{if(!device){c.close();offline()}},15000)
+ c.on('data',s=>{
+ if(s.player){
+ clearTimeout(timeout)
+ el('player').textContent='DMS  /  P'+s.player
+ if(s.player===2)document.body.style.setProperty('--p','#279dec')
+ device=c;clearPad()
+ }else if(device)info(s)
+ })
+ c.on('close',offline);c.on('error',offline)
+})
+phone.on('error',()=>{if(!device?.open)offline()})
 setInterval(()=>{if(!document.hidden)send(null,true)},800)
 
 // Gameplay uses pointer events. Suppress the extra browser gestures on the pad
